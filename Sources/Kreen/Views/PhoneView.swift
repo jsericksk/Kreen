@@ -5,13 +5,14 @@ struct PhoneView: View {
     @Bindable var model: AppModel
     @Binding var showingWiFi: Bool
     @State private var isDropTarget = false
+    @State private var isHovered = false
 
     var body: some View {
         VStack(spacing: 14) {
             deviceCard
             actions
             if let transfer = model.transfer {
-                TransferCard(transfer: transfer)
+                TransferCard(transfer: transfer, onCancel: model.cancelSend)
             } else {
                 dropArea
             }
@@ -118,6 +119,21 @@ struct PhoneView: View {
     }
 
     private var dropArea: some View {
+        Button(action: chooseFiles) { dropLabel }
+            .buttonStyle(.plain)
+            .disabled(!model.canAct)
+            .onHover { isHovered = $0 }
+            .scaleEffect(isDropTarget ? 1.01 : 1)
+            .animation(.snappy(duration: 0.2), value: isDropTarget)
+            .animation(.easeOut(duration: 0.15), value: isHovered)
+            .dropDestination(for: URL.self) { urls, _ in
+                guard model.canAct else { return false }
+                Task { await model.send(urls) }
+                return true
+            } isTargeted: { isDropTarget = $0 }
+    }
+
+    private var dropLabel: some View {
         VStack(spacing: 8) {
             Image(systemName: isDropTarget ? "arrow.down" : "arrow.up")
                 .font(.system(size: 20, weight: .bold))
@@ -127,9 +143,9 @@ struct PhoneView: View {
                 .padding(.bottom, 2)
             Text(isDropTarget
                  ? tr("Drop to send", "Solte para enviar", "Suelta para enviar")
-                 : tr("Drag files here to send them to the phone",
-                      "Arraste arquivos para enviar ao celular",
-                      "Arrastra archivos para enviarlos al teléfono"))
+                 : tr("Select or drag files to send to the phone",
+                      "Selecione ou arraste arquivos para enviar ao celular",
+                      "Selecciona o arrastra archivos para enviarlos al teléfono"))
                 .font(.headline)
                 .multilineTextAlignment(.center)
             Text(tr("They go to Download. APKs are installed.",
@@ -140,19 +156,29 @@ struct PhoneView: View {
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, minHeight: 120, maxHeight: .infinity)
-        .background(isDropTarget ? Theme.accent.opacity(0.14) : .white.opacity(0.02), in: .rect(cornerRadius: 16))
+        .background(isDropTarget ? Theme.accent.opacity(0.14) : .white.opacity(isHighlighted ? 0.05 : 0.02),
+                    in: .rect(cornerRadius: 16))
         .overlay {
             RoundedRectangle(cornerRadius: 16)
-                .strokeBorder(isDropTarget ? Theme.accent : .white.opacity(0.18),
+                .strokeBorder(isDropTarget ? Theme.accent : .white.opacity(isHighlighted ? 0.32 : 0.18),
                               style: StrokeStyle(lineWidth: isDropTarget ? 2 : 1.2, dash: [7, 5]))
         }
-        .scaleEffect(isDropTarget ? 1.01 : 1)
+        // The empty space around the text must be clickable too.
+        .contentShape(.rect(cornerRadius: 16))
         .opacity(model.canAct ? 1 : 0.45)
-        .animation(.snappy(duration: 0.2), value: isDropTarget)
-        .dropDestination(for: URL.self) { urls, _ in
-            guard model.canAct else { return false }
-            Task { await model.send(urls) }
-            return true
-        } isTargeted: { isDropTarget = $0 }
+    }
+
+    private var isHighlighted: Bool { isHovered && model.canAct }
+
+    private func chooseFiles() {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = true
+        panel.prompt = tr("Send", "Enviar", "Enviar")
+        panel.begin { response in
+            guard response == .OK else { return }
+            let files = panel.urls
+            Task { await model.send(files) }
+        }
     }
 }

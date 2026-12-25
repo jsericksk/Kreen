@@ -11,6 +11,8 @@ final class AppModel {
     /// File name inside `status` that the footer highlights.
     var statusFile: String?
     var errorMessage: String?
+    /// Notice that disappears by itself, unlike `status`.
+    var toast: String?
     var lastFile: URL?
     /// File shown in the Quick Look panel.
     var preview: URL?
@@ -18,6 +20,7 @@ final class AppModel {
     var isBusy = false
     /// Set while files are being sent.
     var transfer: Transfer?
+    @ObservationIgnored private var sendTask: Task<Void, Error>?
     var savedFiles: [SavedFile] = []
 
     var language = Language.current {
@@ -163,30 +166,50 @@ final class AppModel {
     func send(_ files: [URL]) async {
         guard let adb, let serial = selectedSerial, canAct else { return }
         await perform(tr("Sending…", "Enviando…", "Enviando…")) {
-            let sizes = files.map(Transfer.size)
-            self.transfer = Transfer(count: files.count, totalBytes: sizes.reduce(0, +))
-            defer { self.transfer = nil }
-
-            var sentBefore: Int64 = 0
-            for (index, file) in files.enumerated() {
-                let size = sizes[index]
-                self.transfer?.index = index
-                self.transfer?.fileName = file.lastPathComponent
-                self.transfer?.isInstalling = file.pathExtension.lowercased() == "apk"
-                self.showSendStatus()
-                try await adb.send(file, to: serial) { [sentBefore] fraction in
-                    Task { @MainActor in
-                        self.updateTransfer(index: index, sentBytes: sentBefore + Int64(fraction * Double(size)))
-                    }
-                }
-                sentBefore += size
-                self.updateTransfer(index: index, sentBytes: sentBefore)
+            self.toast = nil
+            let task = Task { try await self.transfer(files, to: serial, using: adb) }
+            self.sendTask = task
+            do {
+                try await task.value
+            } catch where task.isCancelled {
+                self.statusFile = nil
+                self.status = ""
+                self.toast = tr("Sending cancelled", "Envio cancelado", "Envío cancelado")
+                return
             }
+
             let name = files[0].lastPathComponent, count = files.count
             self.statusFile = count == 1 ? name : nil
             self.status = count == 1
                 ? tr("\(name) sent", "\(name) enviado", "\(name) enviado")
                 : tr("\(count) files sent", "\(count) arquivos enviados", "\(count) archivos enviados")
+        }
+    }
+
+    func cancelSend() {
+        sendTask?.cancel()
+    }
+
+    private func transfer(_ files: [URL], to serial: String, using adb: ADB) async throws {
+        let sizes = files.map(Transfer.size)
+        transfer = Transfer(count: files.count, totalBytes: sizes.reduce(0, +))
+        defer { transfer = nil }
+
+        var sentBefore: Int64 = 0
+        for (index, file) in files.enumerated() {
+            try Task.checkCancellation()
+            let size = sizes[index]
+            transfer?.index = index
+            transfer?.fileName = file.lastPathComponent
+            transfer?.isInstalling = file.pathExtension.lowercased() == "apk"
+            showSendStatus()
+            try await adb.send(file, to: serial) { [sentBefore] fraction in
+                Task { @MainActor in
+                    self.updateTransfer(index: index, sentBytes: sentBefore + Int64(fraction * Double(size)))
+                }
+            }
+            sentBefore += size
+            updateTransfer(index: index, sentBytes: sentBefore)
         }
     }
 
@@ -234,6 +257,7 @@ final class AppModel {
     }
 
     func shutdown() async {
+        cancelSend()
         await stopRecording()
         mirror?.terminate()
     }

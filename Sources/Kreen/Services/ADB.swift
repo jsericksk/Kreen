@@ -49,7 +49,8 @@ struct ADB {
     /// `progress` receives the fraction of this file already copied, from 0 to 1.
     func send(_ file: URL, to serial: String, progress: @escaping @Sendable (Double) -> Void) async throws {
         if file.pathExtension.lowercased() == "apk" {
-            try await run(["install", "-r", file.path], on: serial)
+            // Run like the push below, so that cancelling stops it too.
+            try await Shell.runInTerminal(path, ["-s", serial, "install", "-r", file.path]) { _ in }
         } else {
             // adb only reports the percentage when it writes to a terminal.
             try await Shell.runInTerminal(path, ["-s", serial, "push", file.path, "/sdcard/Download/"]) { output in

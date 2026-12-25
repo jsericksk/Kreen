@@ -38,6 +38,10 @@ struct ContentView: View {
         .padding(.top, 4)
         .frame(minWidth: 420, maxWidth: .infinity, minHeight: 488, maxHeight: .infinity)
         .background(Backdrop())
+        .overlay(alignment: .bottom) {
+            Toast(message: $model.toast)
+                .padding(.bottom, 44)
+        }
         .tint(Theme.accent)
         .task { await model.watchDevices() }
         .quickLookPreview($model.preview)
