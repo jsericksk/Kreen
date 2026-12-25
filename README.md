@@ -11,21 +11,20 @@ A macOS app to take screenshots, record the screen, mirror it and send files to 
 
 ## Features
 
-- Screenshot (⌘S)
-- Screen recording (⌘R) and mirroring (⌘E)
-- Drag and drop, or click to choose, files to send to the phone's `Download` folder, with progress, time left and a cancel button; APKs are installed
-- Paired phones reconnect by themselves; if the adb server gets stuck, Kreen restarts it
-- Wi-Fi pairing with a QR code or a pairing code
-- Optional preview right after a screenshot or recording
-- List of saved screenshots and videos; move them to the Trash one by one or in selection mode (⌘⌫)
-- English, Portuguese and Spanish
+- Screenshot (⌘S), screen recording (⌘R) and mirroring (⌘E).
+- Drag and drop, or click to choose, files to send to the phone's `Download` folder, with progress, time left and a cancel button; APKs are installed.
+- Paired phones reconnect by themselves; if the adb server gets stuck, Kreen restarts it.
+- Wi-Fi pairing with a QR code or a pairing code.
+- Optional preview right after a screenshot or recording.
+- List of saved screenshots and videos; move them to the Trash one by one or in selection mode (⌘⌫).
+- English, Portuguese and Spanish.
 
 ## Requirements
 
-- macOS 14 or newer
-- Apple's Command Line Tools (Xcode is not needed)
-- `adb` (comes with Android Studio)
-- Optional: `brew install scrcpy`, for recording with audio and no time limit, and for mirroring
+- macOS 14 or newer.
+- Apple's Command Line Tools (Xcode is not needed).
+- `adb`, from Android's SDK Platform-Tools (for example, `brew install android-platform-tools`); Android Studio is not required.
+- Optional: install [scrcpy](https://github.com/Genymobile/scrcpy) for recording with audio and no time limit, and for mirroring. For example, with `brew install scrcpy`; any other method works if the program ends up in `/opt/homebrew/bin` or `/usr/local/bin`.
 
 Without scrcpy, recordings have no audio and stop after 3 minutes.
 
@@ -42,22 +41,6 @@ Click the Wi-Fi button, then on the phone open Developer options → Wireless de
 ## Where files go
 
 Screenshots and videos are saved to `~/Pictures/Kreen`. The folder and the language can be changed in Settings (⌘,).
-
-## Project layout
-
-```
-Sources/Kreen/
-  App/         Entry point and app lifecycle
-  Models/      Plain data types and the translation helper
-  Services/    adb, scrcpy, recording and network discovery
-  ViewModels/  AppModel: the app's state and actions
-  Views/       SwiftUI screens and reusable components
-  Demo/        Scripted tour for the GIF above, left out of normal builds
-```
-
-Views talk to `AppModel`, and `AppModel` talks to the services. Models know about neither.
-
-Code comments and documentation are written in English. Texts shown to the user use `tr(english, portuguese, spanish)`.
 
 ## Demo GIF
 
@@ -78,4 +61,4 @@ sips -s format png -z 256 256 Resources/AppIcon.icns --out Resources/icon.png
 
 ## Contributing
 
-Kreen is a personal project, built to solve a pain of my own. Ideas and bug reports are welcome: please open an issue. Pull requests are not accepted, because I want to keep the direction of the app and the code in one place.
+Kreen is a personal project, built to solve a pain of my own. Ideas and bug reports are welcome: please open an issue. Pull requests are not accepted.
