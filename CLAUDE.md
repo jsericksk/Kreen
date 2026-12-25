@@ -1,0 +1,48 @@
+# Kreen
+
+macOS app (SwiftUI, Swift Package Manager) to take screenshots, record, mirror and send files to an Android phone over USB or Wi-Fi. See `README.md` for features and requirements.
+
+## Commands
+
+```bash
+./build.sh && open build/Kreen.app
+```
+
+There is no Xcode project and there are no automated tests: `build.sh` must finish without warnings, and changes are checked by using the app.
+
+## Commits
+
+Use [Conventional Commits](https://www.conventionalcommits.org), written in English:
+
+```
+<type>(<optional scope>): <short description in the imperative>
+```
+
+- Types: `feat`, `fix`, `refactor`, `style`, `docs`, `build`, `chore`, `test`, `perf`
+- Examples: `feat(files): add selection mode`, `fix(wifi): keep labels inside the dialog`
+- One logical change per commit
+
+## Architecture
+
+Keep it simple. Do not add layers, protocols, dependencies or patterns until there is a real need for them.
+
+```
+Sources/Kreen/
+  App/         Entry point and app lifecycle
+  Models/      Plain data types and the translation helper
+  Services/    adb, scrcpy, recording and network discovery
+  ViewModels/  AppModel: the app's state and actions
+  Views/       SwiftUI screens; reusable pieces in Views/Components
+```
+
+- Views talk to `AppModel`, `AppModel` talks to the services, and models know about neither.
+- Keep view-only state (selection, hover, tab) inside the view.
+- One main type per file; split a file when it gets hard to read.
+
+## Code conventions
+
+- Code, comments and documentation are written in English.
+- Comments explain why, not what.
+- Every text shown to the user goes through `tr(english, portuguese, spanish)`.
+- The theme is dark, black and red: use the colors in `Theme` and the existing styles instead of new ones.
+- Deleting a user's file moves it to the Trash, never removes it permanently.
