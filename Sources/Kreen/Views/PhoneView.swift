@@ -17,6 +17,9 @@ struct PhoneView: View {
                 dropArea
             }
         }
+        #if DEMO
+        .onChange(of: Demo.shared.dropHover) { _, value in isDropTarget = value }
+        #endif
     }
 
     private var deviceCard: some View {

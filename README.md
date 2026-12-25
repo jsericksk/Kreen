@@ -5,6 +5,10 @@
 
 A macOS app to take screenshots, record the screen, mirror it and send files to an Android phone, over USB or Wi-Fi.
 
+<p align="center">
+  <img src="Resources/demo.gif" width="420" alt="Kreen demo">
+</p>
+
 ## Features
 
 - Screenshot (⌘S)
@@ -48,11 +52,20 @@ Sources/Kreen/
   Services/    adb, scrcpy, recording and network discovery
   ViewModels/  AppModel: the app's state and actions
   Views/       SwiftUI screens and reusable components
+  Demo/        Scripted tour for the GIF above, left out of normal builds
 ```
 
 Views talk to `AppModel`, and `AppModel` talks to the services. Models know about neither.
 
 Code comments and documentation are written in English. Texts shown to the user use `tr(english, portuguese, spanish)`.
+
+## Demo GIF
+
+The GIF is recorded from the app itself, with an invented phone and files. To replace it after a visible change (needs `ffmpeg`; the window takes focus for about 40 seconds):
+
+```bash
+./scripts/make_demo.sh
+```
 
 ## Icon
 
@@ -62,3 +75,7 @@ Code comments and documentation are written in English. Texts shown to the user 
 mkdir -p build/AppIcon.iconset && swift scripts/make_icon.swift build/AppIcon.iconset && iconutil -c icns build/AppIcon.iconset -o Resources/AppIcon.icns
 sips -s format png -z 256 256 Resources/AppIcon.icns --out Resources/icon.png
 ```
+
+## Contributing
+
+Kreen is a personal project, built to solve a pain of my own. Ideas and bug reports are welcome: please open an issue. Pull requests are not accepted, because I want to keep the direction of the app and the code in one place.

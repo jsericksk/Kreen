@@ -43,7 +43,14 @@ struct ContentView: View {
                 .padding(.bottom, 44)
         }
         .tint(Theme.accent)
+        #if DEMO
+        .overlay { DemoCursor() }
+        .onChange(of: Demo.shared.tab) { _, value in tab = value == 1 ? .files : .controls }
+        .onChange(of: Demo.shared.wifi) { _, value in showingWiFi = value }
+        .task { await Demo.shared.run(model) }
+        #else
         .task { await model.watchDevices() }
+        #endif
         .quickLookPreview($model.preview)
         .sheet(isPresented: $showingWiFi) { WiFiSheet(model: model) }
         .alert(tr("Something went wrong", "Algo deu errado", "Algo salió mal"), isPresented: .init(

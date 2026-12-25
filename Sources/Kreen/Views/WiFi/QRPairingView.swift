@@ -45,9 +45,11 @@ struct QRPairingView: View {
             }
         }
         .frame(maxWidth: .infinity)
+        #if !DEMO
         .task(id: attempt) {
             if await model.pairByQR(service: service, password: password) { onConnected() }
         }
+        #endif
     }
 
     private static func randomText(_ length: Int) -> String {

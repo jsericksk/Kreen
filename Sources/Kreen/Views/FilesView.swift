@@ -35,6 +35,10 @@ struct FilesView: View {
                 try? await Task.sleep(for: .seconds(2))
             }
         }
+        #if DEMO
+        .onChange(of: Demo.shared.selecting) { _, value in isSelecting = value }
+        .onChange(of: Demo.shared.selection) { _, value in selection = value }
+        #endif
         .onChange(of: model.savedFiles) { _, files in
             selection.formIntersection(files.map(\.url))
             if files.isEmpty { stopSelecting() }

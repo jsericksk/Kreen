@@ -71,7 +71,7 @@ final class AppModel {
     @ObservationIgnored var lastRestart = Date.distantPast
 
     var selected: Device? { devices.first { $0.serial == selectedSerial } }
-    var isRecording: Bool { recording != nil }
+    var isRecording: Bool { recordingStart != nil }
     var canAct: Bool { selected?.isReady == true && !isBusy }
 
     func watchDevices() async {

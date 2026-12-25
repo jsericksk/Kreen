@@ -10,6 +10,12 @@ macOS app (SwiftUI, Swift Package Manager) to take screenshots, record, mirror a
 
 There is no Xcode project and there are no automated tests: `build.sh` must finish without warnings, and changes are checked by using the app.
 
+## Demo GIF
+
+`Resources/demo.gif` is shown in the README. When a change is visible in something the demo shows, run `./scripts/make_demo.sh`, check the new GIF frame by frame and commit it with that change. Skip it for small tweaks: each version adds to the repository history.
+
+The script replaces the same file. Its code lives in `Sources/Kreen/Demo` and behind `#if DEMO`; the cursor targets in `Demo.swift` are window coordinates, so adjust them when the layout changes.
+
 ## Commits
 
 Use [Conventional Commits](https://www.conventionalcommits.org), written in English:
@@ -33,6 +39,7 @@ Sources/Kreen/
   Services/    adb, scrcpy, recording and network discovery
   ViewModels/  AppModel: the app's state and actions
   Views/       SwiftUI screens; reusable pieces in Views/Components
+  Demo/        Scripted tour recorded for the README, only in demo builds
 ```
 
 - Views talk to `AppModel`, `AppModel` talks to the services, and models know about neither.
