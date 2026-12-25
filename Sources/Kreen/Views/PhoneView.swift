@@ -10,7 +10,11 @@ struct PhoneView: View {
         VStack(spacing: 14) {
             deviceCard
             actions
-            dropArea
+            if let transfer = model.transfer {
+                TransferCard(transfer: transfer)
+            } else {
+                dropArea
+            }
         }
     }
 
@@ -54,8 +58,10 @@ struct PhoneView: View {
                 .fixedSize()
                 .disabled(model.isRecording || model.isBusy)
             } else if model.devices.isEmpty {
-                Button(tr("Connect", "Conectar", "Conectar")) { showingWiFi = true }
-                    .buttonStyle(.borderedProminent)
+                Button { showingWiFi = true } label: {
+                    Label(tr("Connect", "Conectar", "Conectar"), systemImage: "wifi")
+                }
+                .buttonStyle(PillButtonStyle(prominent: true))
             }
         }
         .padding(12)

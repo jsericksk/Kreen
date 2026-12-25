@@ -36,6 +36,7 @@ struct WiFiSheet: View {
                 if model.isBusy { ProgressView().controlSize(.small) }
                 Spacer()
                 Button(tr("Cancel", "Cancelar", "Cancelar"), role: .cancel) { dismiss() }
+                    .buttonStyle(PillButtonStyle())
                     .keyboardShortcut(.cancelAction)
                 if method == .manual { connectButton }
             }
@@ -76,6 +77,7 @@ struct WiFiSheet: View {
                 }
             }
         }
+        .buttonStyle(PillButtonStyle(prominent: true))
         .keyboardShortcut(.defaultAction)
         .disabled(model.isBusy || (address.isEmpty && (pairingAddress.isEmpty || code.isEmpty)))
     }

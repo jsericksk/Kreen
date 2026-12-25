@@ -26,7 +26,7 @@ extension AppModel {
 
         var ok = false
         await perform(tr("Pairing…", "Pareando…", "Vinculando…")) {
-            try await adb.pair(phone.address, code: password)
+            try await self.restartingIfStuck(adb) { try await adb.pair(phone.address, code: password) }
             try await self.connectPaired(host: phone.host, adb: adb, finder: connections)
             self.status = tr("Phone connected", "Celular conectado", "Teléfono conectado")
             ok = true

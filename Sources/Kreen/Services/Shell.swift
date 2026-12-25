@@ -38,4 +38,45 @@ enum Shell {
             }
         }
     }
+
+    /// Runs a program as if in a terminal, handing over its output as it arrives.
+    static func runInTerminal(_ executable: String, _ arguments: [String],
+                              onOutput: @escaping @Sendable (String) -> Void) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let process = Process()
+                let out = Pipe()
+                // `script` gives the program a pseudo-terminal and returns its exit code.
+                process.executableURL = URL(fileURLWithPath: "/usr/bin/script")
+                process.arguments = ["-q", "/dev/null", executable] + arguments
+                process.environment = ProcessInfo.processInfo.environment.merging(["TERM": "xterm"]) { $1 }
+                process.standardInput = FileHandle.nullDevice
+                process.standardOutput = out
+                process.standardError = out
+                do {
+                    try process.run()
+                } catch {
+                    continuation.resume(throwing: error)
+                    return
+                }
+                // Only the end is kept, which is where an error message is.
+                var tail = ""
+                while case let data = out.fileHandleForReading.availableData, !data.isEmpty {
+                    let text = String(decoding: data, as: UTF8.self)
+                    tail = String((tail + text).suffix(2000))
+                    onOutput(text)
+                }
+                process.waitUntilExit()
+
+                if process.terminationStatus == 0 {
+                    continuation.resume()
+                } else {
+                    let message = tail.split(whereSeparator: \.isNewline)
+                        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                        .last { $0.contains("adb:") || $0.contains("error") }
+                    continuation.resume(throwing: KreenError(message: message ?? tr("The command failed.", "O comando falhou.", "El comando falló.")))
+                }
+            }
+        }
+    }
 }

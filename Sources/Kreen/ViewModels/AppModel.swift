@@ -8,12 +8,16 @@ final class AppModel {
     var devices: [Device] = []
     var selectedSerial: String?
     var status = ""
+    /// File name inside `status` that the footer highlights.
+    var statusFile: String?
     var errorMessage: String?
     var lastFile: URL?
     /// File shown in the Quick Look panel.
     var preview: URL?
     var recordingStart: Date?
     var isBusy = false
+    /// Set while files are being sent.
+    var transfer: Transfer?
     var savedFiles: [SavedFile] = []
 
     var language = Language.current {
@@ -55,6 +59,13 @@ final class AppModel {
     private(set) var scrcpy = Tools.scrcpy
     private var recording: Recording?
     private var mirror: Process?
+    @ObservationIgnored private var hardwareIDs: [String: String] = [:]
+
+    /// Paired phones announcing themselves on the network, for `reconnect`.
+    @ObservationIgnored let connectFinder = ServiceFinder(type: "_adb-tls-connect._tcp.")
+    @ObservationIgnored var phoneSeenSince: Date?
+    @ObservationIgnored var lastReconnect = Date.distantPast
+    @ObservationIgnored var lastRestart = Date.distantPast
 
     var selected: Device? { devices.first { $0.serial == selectedSerial } }
     var isRecording: Bool { recording != nil }
@@ -63,15 +74,39 @@ final class AppModel {
     func watchDevices() async {
         guard let adb else { return }
         while !Task.isCancelled {
-            if let found = try? await adb.devices() {
+            if let listed = try? await adb.devices() {
+                let found = Device.onePerPhone(await identified(listed, using: adb), selected: selectedSerial)
                 if found != devices { devices = found }
+                // The selected connection may have been merged into another one of the same phone.
                 if selected == nil { selectedSerial = found.first(where: \.isReady)?.serial ?? found.first?.serial }
+                if found.contains(where: \.isReady) {
+                    phoneSeenSince = nil
+                } else {
+                    await reconnect(using: adb)
+                }
             }
             scrcpy = Tools.scrcpy
             // A recording can end on its own (3 minute limit, cable unplugged).
             if let recording, !recording.isRunning, !isBusy { await stopRecording() }
             try? await Task.sleep(for: .seconds(2))
         }
+    }
+
+    /// Clears the status line, including its link to the last saved file.
+    func dismissStatus() {
+        status = ""
+        lastFile = nil
+    }
+
+    private func identified(_ listed: [Device], using adb: ADB) async -> [Device] {
+        var result = listed
+        for index in result.indices {
+            let serial = result[index].serial
+            // Remembered, so the phone is asked only once.
+            if hardwareIDs[serial] == nil { hardwareIDs[serial] = await adb.hardwareID(of: serial) }
+            result[index].hardwareID = hardwareIDs[serial]
+        }
+        return result
     }
 
     /// Moves files to the Trash, from where they can still be recovered.
@@ -128,16 +163,46 @@ final class AppModel {
     func send(_ files: [URL]) async {
         guard let adb, let serial = selectedSerial, canAct else { return }
         await perform(tr("Sending…", "Enviando…", "Enviando…")) {
+            let sizes = files.map(Transfer.size)
+            self.transfer = Transfer(count: files.count, totalBytes: sizes.reduce(0, +))
+            defer { self.transfer = nil }
+
+            var sentBefore: Int64 = 0
             for (index, file) in files.enumerated() {
-                let progress = "\(file.lastPathComponent) (\(index + 1)/\(files.count))…"
-                self.status = tr("Sending \(progress)", "Enviando \(progress)", "Enviando \(progress)")
-                try await adb.send(file, to: serial)
+                let size = sizes[index]
+                self.transfer?.index = index
+                self.transfer?.fileName = file.lastPathComponent
+                self.transfer?.isInstalling = file.pathExtension.lowercased() == "apk"
+                self.showSendStatus()
+                try await adb.send(file, to: serial) { [sentBefore] fraction in
+                    Task { @MainActor in
+                        self.updateTransfer(index: index, sentBytes: sentBefore + Int64(fraction * Double(size)))
+                    }
+                }
+                sentBefore += size
+                self.updateTransfer(index: index, sentBytes: sentBefore)
             }
             let name = files[0].lastPathComponent, count = files.count
+            self.statusFile = count == 1 ? name : nil
             self.status = count == 1
                 ? tr("\(name) sent", "\(name) enviado", "\(name) enviado")
                 : tr("\(count) files sent", "\(count) arquivos enviados", "\(count) archivos enviados")
         }
+    }
+
+    /// Ignores updates that arrive late, after their file or the whole transfer is over.
+    private func updateTransfer(index: Int, sentBytes: Int64) {
+        guard let current = transfer, current.index == index, sentBytes > current.sentBytes else { return }
+        transfer?.sentBytes = sentBytes
+        showSendStatus()
+    }
+
+    /// Also shown in the footer, for when the Saved files tab is open.
+    private func showSendStatus() {
+        guard let transfer else { return }
+        let name = "\(transfer.fileName) (\(transfer.index + 1)/\(transfer.count))"
+        let percent = transfer.isInstalling ? "…" : " · \(Int(transfer.fraction * 100))%"
+        status = tr("Sending \(name)", "Enviando \(name)", "Enviando \(name)") + percent
     }
 
     func openMirror() {
@@ -156,8 +221,12 @@ final class AppModel {
         guard let adb else { return false }
         var ok = false
         await perform(tr("Connecting…", "Conectando…", "Conectando…")) {
-            if !pairingAddress.isEmpty { try await adb.pair(pairingAddress, code: code) }
-            if !address.isEmpty { try await adb.connect(address) }
+            if !pairingAddress.isEmpty {
+                try await self.restartingIfStuck(adb) { try await adb.pair(pairingAddress, code: code) }
+            }
+            if !address.isEmpty {
+                try await self.restartingIfStuck(adb) { try await adb.connect(address) }
+            }
             self.status = tr("Ready", "Pronto", "Listo")
             ok = true
         }
@@ -184,6 +253,7 @@ final class AppModel {
     private func finish(_ file: URL, _ message: String) {
         lastFile = file
         if showPreview { preview = file }
+        statusFile = file.lastPathComponent
         status = "\(message): \(file.lastPathComponent)"
         reloadFiles()
     }

@@ -100,13 +100,35 @@ struct ContentView: View {
         .card(radius: 17)
     }
 
+    private var statusText: AttributedString {
+        var text = AttributedString(model.status)
+        if let name = model.statusFile, let range = text.range(of: name) {
+            // White and heavier, not red: red reads as an error.
+            text[range].foregroundColor = .primary
+            text[range].font = .system(size: 14, weight: .semibold)
+        }
+        return text
+    }
+
     private var footer: some View {
         HStack(spacing: 8) {
-            if model.isBusy { ProgressView().controlSize(.small) }
-            Text(model.status)
+            if model.isBusy {
+                ProgressView().controlSize(.small)
+            }
+            Text(statusText)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .foregroundStyle(.secondary)
+            // A running task keeps its message; only finished ones can be dismissed.
+            if !model.isBusy, !model.isRecording, !model.status.isEmpty {
+                Button {
+                    model.dismissStatus()
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(DismissButtonStyle())
+                .help(tr("Dismiss", "Fechar", "Cerrar"))
+            }
             Spacer()
             if let file = model.lastFile {
                 Button(tr("Show in Finder", "Mostrar no Finder", "Mostrar en Finder")) {
@@ -115,7 +137,7 @@ struct ContentView: View {
                 .buttonStyle(.link)
             }
         }
-        .font(.callout)
-        .frame(height: 20)
+        .font(.system(size: 14))
+        .frame(height: 24)
     }
 }

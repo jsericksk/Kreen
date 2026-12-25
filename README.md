@@ -9,7 +9,8 @@ A macOS app to take screenshots, record the screen, mirror it and send files to 
 
 - Screenshot (⌘S)
 - Screen recording (⌘R) and mirroring (⌘E)
-- Drag and drop to send files to the phone's `Download` folder; APKs are installed
+- Drag and drop to send files to the phone's `Download` folder, with progress and time left; APKs are installed
+- Paired phones reconnect by themselves; if the adb server gets stuck, Kreen restarts it
 - Wi-Fi pairing with a QR code or a pairing code
 - Optional preview right after a screenshot or recording
 - List of saved screenshots and videos; move them to the Trash one by one or in selection mode (⌘⌫)

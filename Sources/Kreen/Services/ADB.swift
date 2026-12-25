@@ -15,6 +15,14 @@ struct ADB {
         Self.parseDevices(try await run(["devices", "-l"]))
     }
 
+    /// The phone's own serial number. The network name adb gives a paired phone already carries it.
+    func hardwareID(of serial: String) async -> String? {
+        if let match = serial.firstMatch(of: #/^adb-(.+)-[^-.]+\._adb/#) { return String(match.1) }
+        let output = try? await run(["shell", "getprop", "ro.serialno"], on: serial)
+        let id = output?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return id?.isEmpty == false ? id : nil
+    }
+
     static func parseDevices(_ output: String) -> [Device] {
         // Wireless serials may contain spaces, so split at the state, not at the first space.
         let pattern = #/^(.+?)\s+(device|unauthorized|offline)\b(.*)$/#
@@ -38,15 +46,24 @@ struct ADB {
     }
 
     /// Copies a file to the phone's Download folder, or installs it if it is an APK.
-    func send(_ file: URL, to serial: String) async throws {
+    /// `progress` receives the fraction of this file already copied, from 0 to 1.
+    func send(_ file: URL, to serial: String, progress: @escaping @Sendable (Double) -> Void) async throws {
         if file.pathExtension.lowercased() == "apk" {
             try await run(["install", "-r", file.path], on: serial)
         } else {
-            try await run(["push", file.path, "/sdcard/Download/"], on: serial)
+            // adb only reports the percentage when it writes to a terminal.
+            try await Shell.runInTerminal(path, ["-s", serial, "push", file.path, "/sdcard/Download/"]) { output in
+                if let percent = Self.parsePercent(output) { progress(Double(percent) / 100) }
+            }
             for path in Self.remotePaths(of: file, in: "/storage/emulated/0/Download") {
                 try await publish(path, on: serial)
             }
         }
+    }
+
+    /// The latest overall percentage in the output of `adb push`, like "[ 45%] /sdcard/...".
+    static func parsePercent(_ output: String) -> Int? {
+        output.matches(of: #/\[\s*(\d+)%\]/#).last.flatMap { Int($0.1) }
     }
 
     /// A pushed file stays "pending" in Android's media database, and galleries hide it,
@@ -78,6 +95,16 @@ struct ADB {
     /// Quotes a text for the phone's shell.
     static func quote(_ text: String) -> String {
         "'" + text.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+
+    func restartServer() async throws {
+        try await run(["kill-server"])
+        try await run(["start-server"])
+    }
+
+    /// The network refused adb itself: a stuck server, or macOS not letting it reach the local network.
+    static func isUnreachable(_ error: Error) -> Bool {
+        error.localizedDescription.contains("No route to host")
     }
 
     /// Android answers `connect` and `pair` with exit code 0 even when they fail.

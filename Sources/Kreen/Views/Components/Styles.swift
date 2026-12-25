@@ -34,6 +34,22 @@ struct IconButtonStyle: ButtonStyle {
     }
 }
 
+/// Small round button that closes a message.
+struct DismissButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Hovering { hovering in
+            configuration.label
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(hovering ? .white : .secondary)
+                .frame(width: 20, height: 20)
+                .background(hovering ? Theme.accent : .white.opacity(0.07), in: .circle)
+                .overlay { Circle().strokeBorder(Color.white.opacity(hovering ? 0 : 0.10)) }
+                .contentShape(Circle())
+                .opacity(configuration.isPressed ? 0.6 : 1)
+        }
+    }
+}
+
 /// Rounded text button for toolbars. The prominent one is filled with the accent color.
 struct PillButtonStyle: ButtonStyle {
     var prominent = false

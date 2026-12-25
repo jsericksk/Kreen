@@ -41,6 +41,7 @@ struct QRPairingView: View {
                     model.errorMessage = nil
                     attempt += 1
                 }
+                .buttonStyle(PillButtonStyle())
             }
         }
         .frame(maxWidth: .infinity)
