@@ -47,7 +47,7 @@ GitHub has no API for attachments, so this goes through the web editor, with the
 
 1. Open the PR in a new tab.
 2. Edit the description: the "..." menu of the first comment, then "Edit".
-3. Use `find` to get the file input of that editor, not the one of "Add a comment", and call `file_upload` with the absolute path of `build/<scene>.mp4`. Do not click the attach button: it opens a dialog you cannot see.
+3. Use `find` to get the file input of that editor, not the one of "Add a comment", and call `file_upload` with the absolute path of `build/<scene>.mp4`. Do not click the attach button: it opens a dialog you cannot see. The inputs are hidden and look alike: the editor's is `fc-issue-<number>-body`, so give it a unique `aria-label` with `javascript_tool` first and `find` that.
 4. Wait until a `https://github.com/user-attachments/assets/...` link shows up in the text.
 5. Move the link to its own line under `## Demo`, which makes GitHub show a player, keep the rest of the body as approved, and save with "Update comment".
 6. Reload and check that the player is there.
