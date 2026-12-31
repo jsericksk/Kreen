@@ -32,7 +32,8 @@ extension Demo {
             CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(w.windowNumber), [.boundsIgnoreFraming, .bestResolution])
         }
         let width = 1000, height = 1240
-        guard let main = snapshot(window),
+        // Now and then the system hands over a picture of the wrong size, which would show as a jump.
+        guard let main = snapshot(window), main.width == Int(window.frame.width * window.backingScaleFactor),
               let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                       space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         context.setFillColor(CGColor(srgbRed: 0.09, green: 0.07, blue: 0.08, alpha: 1))

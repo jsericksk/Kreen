@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Language, save folder and what happens after a capture.
+/// Language, save folder, and what happens after a capture or with an APK.
 struct SettingsView: View {
     @Bindable var model: AppModel
 
@@ -28,6 +28,22 @@ struct SettingsView: View {
                                 "Mostrar la captura o el video"))
                         Text(tr("Opens a preview as soon as it is saved.", "Abre uma prévia assim que for salvo.",
                                 "Abre una vista previa al guardarlo."))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .toggleStyle(.switch)
+                .padding(14)
+            }
+
+            SettingsSection(title: tr("When sending files", "Ao enviar arquivos", "Al enviar archivos")) {
+                Toggle(isOn: $model.installAPKs) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(tr("Install APKs", "Instalar APKs", "Instalar los APK"))
+                        Text(tr("When off, they are only copied to Download.",
+                                "Desligado, eles são apenas copiados para Download.",
+                                "Desactivado, solo se copian a Download."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

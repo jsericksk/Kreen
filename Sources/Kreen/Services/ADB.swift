@@ -45,10 +45,11 @@ struct ADB {
         try data.write(to: destination)
     }
 
-    /// Copies a file to the phone's Download folder, or installs it if it is an APK.
+    /// Copies a file to the phone's Download folder, or installs it, which only works with an APK.
     /// `progress` receives the fraction of this file already copied, from 0 to 1.
-    func send(_ file: URL, to serial: String, progress: @escaping @Sendable (Double) -> Void) async throws {
-        if file.pathExtension.lowercased() == "apk" {
+    func send(_ file: URL, to serial: String, install: Bool,
+              progress: @escaping @Sendable (Double) -> Void) async throws {
+        if install {
             // Run like the push below, so that cancelling stops it too.
             try await Shell.runInTerminal(path, ["-s", serial, "install", "-r", file.path]) { _ in }
         } else {

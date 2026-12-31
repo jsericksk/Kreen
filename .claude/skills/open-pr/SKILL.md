@@ -13,7 +13,7 @@ Opens a PR against `main`. Nothing goes straight to `main`. The body is a short 
 - On `main`, create a branch first: `<type>/<short-description>`, for example `feat/browse-phone-storage`.
 - `./build.sh` must finish without warnings.
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org), in English, with no attribution lines. Use a single commit unless the user asks to split.
-- Do not regenerate `Resources/demo.gif` unless the user asks.
+- With a significant UI change, the README GIF goes in the same PR: add the feature to the tour, run `./scripts/make_demo.sh` and check every frame. If the user asked to hold the GIF while changes are still coming, ask again before opening the PR; never open it with an outdated GIF without saying so.
 
 ## 2. Record the video
 
