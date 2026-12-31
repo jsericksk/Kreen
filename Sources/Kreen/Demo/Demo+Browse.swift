@@ -4,7 +4,8 @@ import SwiftUI
 
 /// The Browse tab part of the tour, and the invented storage it shows.
 extension Demo {
-    func browseScene(_ model: AppModel) async {
+    /// `brief` leaves out sorting and folders, to keep the whole tour short.
+    func browseScene(_ model: AppModel, brief: Bool = false) async {
         model.lastFile = nil; model.status = ""; model.statusFile = nil
 
         caption = "Browse your phone's storage"
@@ -25,14 +26,16 @@ extension Demo {
         phoneFolder = PhoneFolder.videos
         await wait(2.4)
 
-        caption = "Sort by date or name"
-        await move(343, 152)
-        await click()
-        UserDefaults.standard.set(PhoneItem.Order.name.rawValue, forKey: "phoneOrder")
-        await wait(1.8)
+        if !brief {
+            caption = "Sort by date or name"
+            await move(343, 152)
+            await click()
+            UserDefaults.standard.set(PhoneItem.Order.name.rawValue, forKey: "phoneOrder")
+            await wait(1.8)
+        }
 
         caption = "Pick files and download them to your Mac"
-        let videos = PhoneItem.sorted(Demo.phoneItems(in: PhoneFolder.videos), by: .name)
+        let videos = PhoneItem.sorted(Demo.phoneItems(in: PhoneFolder.videos), by: brief ? .date : .name)
         for index in 0..<2 {
             await move(150, 243 + CGFloat(index) * 56, 0.4)
             await click()
@@ -45,6 +48,7 @@ extension Demo {
         await download(Array(videos.prefix(2)), bytes: 96_400_000, on: model)
         model.status = "2 items downloaded"
         await wait(1.4)
+        if brief { return }
 
         caption = "Folders ask before downloading"
         model.status = ""

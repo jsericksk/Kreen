@@ -151,9 +151,11 @@ struct PhoneView: View {
                       "Selecciona o arrastra archivos para enviarlos al teléfono"))
                 .font(.headline)
                 .multilineTextAlignment(.center)
-            Text(tr("They go to Download. APKs are installed.",
-                    "Vão para Download. APKs são instalados.",
-                    "Van a Download. Los APK se instalan."))
+            Text(model.installAPKs
+                 ? tr("They go to Download. APKs are installed.",
+                      "Vão para Download. APKs são instalados.",
+                      "Van a Download. Los APK se instalan.")
+                 : tr("They go to Download.", "Vão para Download.", "Van a Download."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

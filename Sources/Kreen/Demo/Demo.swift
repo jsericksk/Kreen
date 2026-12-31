@@ -101,7 +101,7 @@ final class Demo {
         model.statusFile = "holiday-video.mp4"; model.status = "holiday-video.mp4 sent"
         await wait(1.6)
 
-        await browseScene(model)
+        await browseScene(model, brief: true)
 
         caption = "Keep your captures in one place"
         await move(354, 106)

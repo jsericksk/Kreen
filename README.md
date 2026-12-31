@@ -12,7 +12,7 @@ A macOS app to take screenshots, record the screen, mirror it and send files to 
 ## Features
 
 - Screenshot (⌘S), screen recording (⌘R) and mirroring (⌘E).
-- Drag and drop, or click to choose, files to send to the phone's `Download` folder, with progress, time left and a cancel button; APKs are installed.
+- Drag and drop, or click to choose, files to send to the phone's `Download` folder, with progress, time left and a cancel button. APKs can be installed instead, if turned on in Settings.
 - Paired phones reconnect by themselves; if the adb server gets stuck, Kreen restarts it.
 - Wi-Fi pairing with a QR code or a pairing code.
 - Optional preview right after a screenshot or recording.
@@ -42,23 +42,6 @@ Click the Wi-Fi button, then on the phone open Developer options → Wireless de
 ## Where files go
 
 Screenshots, recordings and downloads are saved to `~/Pictures/Kreen`. The folder and the language can be changed in Settings (⌘,).
-
-## Demo GIF
-
-The GIF is recorded from the app itself, with an invented phone and files. To replace it after a visible change (needs `ffmpeg`; the window takes focus for about 40 seconds):
-
-```bash
-./scripts/make_demo.sh
-```
-
-## Icon
-
-`Resources/AppIcon.icns`, and the `icon.png` shown above, come from `scripts/make_icon.swift`:
-
-```bash
-mkdir -p build/AppIcon.iconset && swift scripts/make_icon.swift build/AppIcon.iconset && iconutil -c icns build/AppIcon.iconset -o Resources/AppIcon.icns
-sips -s format png -z 256 256 Resources/AppIcon.icns --out Resources/icon.png
-```
 
 ## Contributing
 

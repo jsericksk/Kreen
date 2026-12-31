@@ -49,6 +49,11 @@ final class AppModel {
         didSet { UserDefaults.standard.set(showPreview, forKey: "showPreview") }
     }
 
+    /// Whether an APK sent to the phone is installed, instead of only copied like any file.
+    var installAPKs = UserDefaults.standard.bool(forKey: "installAPKs") {
+        didSet { UserDefaults.standard.set(installAPKs, forKey: "installAPKs") }
+    }
+
     static let defaultFolder = FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Kreen", isDirectory: true)
 
@@ -208,9 +213,10 @@ final class AppModel {
             let size = sizes[index]
             transfer?.index = index
             transfer?.fileName = file.lastPathComponent
-            transfer?.isInstalling = file.pathExtension.lowercased() == "apk"
+            let install = installAPKs && file.pathExtension.lowercased() == "apk"
+            transfer?.isInstalling = install
             showTransferStatus()
-            try await adb.send(file, to: serial) { [sentBefore] fraction in
+            try await adb.send(file, to: serial, install: install) { [sentBefore] fraction in
                 Task { @MainActor in
                     self.updateTransfer(index: index, sentBytes: sentBefore + Int64(fraction * Double(size)))
                 }
