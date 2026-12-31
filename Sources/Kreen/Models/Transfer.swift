@@ -1,12 +1,13 @@
 import Foundation
 
-/// How far along the files being sent to the phone are.
+/// How far along the files being sent to the phone, or downloaded from it, are.
 struct Transfer {
     var fileName = ""
     var index = 0
     let count: Int
     let totalBytes: Int64
     var sentBytes: Int64 = 0
+    var isDownload = false
     /// APKs are installed by adb, which reports no progress for them.
     var isInstalling = false
     let start = Date.now

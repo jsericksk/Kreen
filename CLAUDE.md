@@ -14,6 +14,8 @@ There is no Xcode project and there are no automated tests: `build.sh` must fini
 
 `Resources/demo.gif` is shown in the README. When a change is visible in something the demo shows, run `./scripts/make_demo.sh`, check the new GIF frame by frame and commit it with that change. Skip it for small tweaks: each version adds to the repository history.
 
+`./scripts/make_demo.sh browse` records only the Browse tab, as a video in `build/browse.mp4`, and leaves the GIF alone.
+
 The script replaces the same file. Its code lives in `Sources/Kreen/Demo` and behind `#if DEMO`; the cursor targets in `Demo.swift` are window coordinates, so adjust them when the layout changes.
 
 ## Commits
@@ -27,6 +29,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org), written in Engl
 - Types: `feat`, `fix`, `refactor`, `style`, `docs`, `build`, `chore`, `test`, `perf`
 - Examples: `feat(files): add selection mode`, `fix(wifi): keep labels inside the dialog`
 - One logical change per commit
+- Never commit to `main`: work on a branch and open a pull request with the `open-pr` skill
 
 ## Architecture
 

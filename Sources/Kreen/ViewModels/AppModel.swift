@@ -20,8 +20,15 @@ final class AppModel {
     var isBusy = false
     /// Set while files are being sent.
     var transfer: Transfer?
-    @ObservationIgnored private var sendTask: Task<Void, Error>?
+    /// The running send or download, so that it can be cancelled.
+    @ObservationIgnored var transferTask: Task<Void, Error>?
     var savedFiles: [SavedFile] = []
+    @ObservationIgnored let thumbnails: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.countLimit = 1000
+        return cache
+    }()
+    @ObservationIgnored var thumbnailLoads = 0
 
     var language = Language.current {
         didSet {
@@ -168,7 +175,7 @@ final class AppModel {
         await perform(tr("Sending…", "Enviando…", "Enviando…")) {
             self.toast = nil
             let task = Task { try await self.transfer(files, to: serial, using: adb) }
-            self.sendTask = task
+            self.transferTask = task
             do {
                 try await task.value
             } catch where task.isCancelled {
@@ -186,8 +193,8 @@ final class AppModel {
         }
     }
 
-    func cancelSend() {
-        sendTask?.cancel()
+    func cancelTransfer() {
+        transferTask?.cancel()
     }
 
     private func transfer(_ files: [URL], to serial: String, using adb: ADB) async throws {
@@ -202,7 +209,7 @@ final class AppModel {
             transfer?.index = index
             transfer?.fileName = file.lastPathComponent
             transfer?.isInstalling = file.pathExtension.lowercased() == "apk"
-            showSendStatus()
+            showTransferStatus()
             try await adb.send(file, to: serial) { [sentBefore] fraction in
                 Task { @MainActor in
                     self.updateTransfer(index: index, sentBytes: sentBefore + Int64(fraction * Double(size)))
@@ -214,18 +221,20 @@ final class AppModel {
     }
 
     /// Ignores updates that arrive late, after their file or the whole transfer is over.
-    private func updateTransfer(index: Int, sentBytes: Int64) {
+    func updateTransfer(index: Int, sentBytes: Int64) {
         guard let current = transfer, current.index == index, sentBytes > current.sentBytes else { return }
         transfer?.sentBytes = sentBytes
-        showSendStatus()
+        showTransferStatus()
     }
 
     /// Also shown in the footer, for when the Saved files tab is open.
-    private func showSendStatus() {
+    func showTransferStatus() {
         guard let transfer else { return }
         let name = "\(transfer.fileName) (\(transfer.index + 1)/\(transfer.count))"
         let percent = transfer.isInstalling ? "…" : " · \(Int(transfer.fraction * 100))%"
-        status = tr("Sending \(name)", "Enviando \(name)", "Enviando \(name)") + percent
+        status = (transfer.isDownload
+                  ? tr("Downloading \(name)", "Baixando \(name)", "Descargando \(name)")
+                  : tr("Sending \(name)", "Enviando \(name)", "Enviando \(name)")) + percent
     }
 
     func openMirror() {
@@ -257,7 +266,7 @@ final class AppModel {
     }
 
     func shutdown() async {
-        cancelSend()
+        cancelTransfer()
         await stopRecording()
         mirror?.terminate()
     }

@@ -1,8 +1,10 @@
 #!/bin/sh
 # Records the README demo and replaces Resources/demo.gif. Needs ffmpeg (brew install ffmpeg).
 # The window opens and takes focus for about 40 seconds.
+# `make_demo.sh <scene>` records one scene, such as `browse`, to build/<scene>.mp4, leaving the GIF alone.
 set -e
 cd "$(dirname "$0")/.."
+SCENE=${1:-}
 
 command -v ffmpeg >/dev/null || { echo "ffmpeg not found: brew install ffmpeg"; exit 1; }
 
@@ -58,8 +60,17 @@ swift scripts/demo_files.swift "$WORK/files"
 defaults write dev.kreen.Demo language -string en
 defaults write dev.kreen.Demo AppleLanguages -array en
 defaults write dev.kreen.Demo AppleLocale -string en_US
-open -W -n --env KREEN_DEMO="$WORK" "$APP"
-[ -f "$WORK/frames/list.txt" ] || { echo "The demo did not finish; demo.gif was not changed."; exit 1; }
+open -W -n --env KREEN_DEMO="$WORK" --env KREEN_DEMO_SCENE="$SCENE" "$APP"
+[ -f "$WORK/frames/list.txt" ] || { echo "The demo did not finish; nothing was changed."; exit 1; }
+
+if [ -n "$SCENE" ]; then
+    mkdir -p build
+    ffmpeg -v error -f concat -safe 0 -i "$WORK/frames/list.txt" \
+        -vf "fps=30,scale=800:-2:flags=lanczos" -c:v libx264 -crf 20 -pix_fmt yuv420p -movflags +faststart \
+        -y "build/$SCENE.mp4"
+    echo "Done: build/$SCENE.mp4"
+    exit 0
+fi
 
 ffmpeg -v error -f concat -safe 0 -i "$WORK/frames/list.txt" \
     -vf "fps=12,scale=600:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" \

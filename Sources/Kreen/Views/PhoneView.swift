@@ -12,7 +12,7 @@ struct PhoneView: View {
             deviceCard
             actions
             if let transfer = model.transfer {
-                TransferCard(transfer: transfer, onCancel: model.cancelSend)
+                TransferCard(transfer: transfer, onCancel: model.cancelTransfer)
             } else {
                 dropArea
             }

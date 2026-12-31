@@ -15,9 +15,9 @@ struct SettingsView: View {
                 .padding(4)
             }
 
-            SettingsSection(title: tr("Save screenshots and videos to",
-                                      "Salvar screenshots e vídeos em",
-                                      "Guardar capturas y videos en")) {
+            SettingsSection(title: tr("Save captures and downloads to",
+                                      "Salvar capturas e downloads em",
+                                      "Guardar capturas y descargas en")) {
                 folderRow
             }
 

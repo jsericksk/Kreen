@@ -8,7 +8,10 @@ import SwiftUI
 @MainActor @Observable
 final class Demo {
     static let shared = Demo()
-    var tab = 0
+    var tab = ContentView.Tab.controls
+    var phoneFolder = PhoneFolder.root
+    var phoneSelection: Set<PhoneItem> = []
+    var phoneConfirming: PhoneItem?
     var selecting = false
     var selection: Set<URL> = []
     var dropHover = false
@@ -42,6 +45,16 @@ final class Demo {
         await wait(1.5)
         let capture = Task { await self.capture(root.appendingPathComponent("frames")) }
         await wait(1.6)
+
+        // `make_demo.sh <scene>` records only that part.
+        if let scene = env["KREEN_DEMO_SCENE"], !scene.isEmpty {
+            switch scene {
+            case "browse": await browseScene(model)
+            default: exit(1)
+            }
+            await wait(0.8)
+            await finish(capture, in: root)
+        }
 
         caption = "Take screenshots with one click"
         await move(82, 270)
@@ -88,13 +101,14 @@ final class Demo {
         model.statusFile = "holiday-video.mp4"; model.status = "holiday-video.mp4 sent"
         await wait(1.6)
 
-        caption = "Browse your captures"
-        model.lastFile = nil
-        await move(320, 106)
+        await browseScene(model)
+
+        caption = "Keep your captures in one place"
+        await move(354, 106)
         await click()
         model.status = ""; model.statusFile = nil
         model.reloadFiles()
-        withAnimation(.snappy(duration: 0.2)) { tab = 1 }
+        withAnimation(.snappy(duration: 0.2)) { tab = .files }
         await wait(2.0)
         caption = "Select several files to clean up"
         await move(392, 141)
@@ -112,9 +126,9 @@ final class Demo {
         selecting = false; selection = []
 
         caption = "Pair over Wi-Fi with a QR code"
-        await move(119, 106)
+        await move(86, 106)
         await click()
-        withAnimation(.snappy(duration: 0.2)) { tab = 0 }
+        withAnimation(.snappy(duration: 0.2)) { tab = .controls }
         await wait(0.4)
         await move(364, 53)
         await click()
@@ -127,6 +141,11 @@ final class Demo {
         await move(360, 270, 0.6)
         await wait(2.0)
 
+        await finish(capture, in: root)
+    }
+
+    /// Writes down how long each frame lasts, for ffmpeg, and quits.
+    private func finish(_ capture: Task<Void, Never>, in root: URL) async {
         recording = false
         await capture.value
         var list = ""
@@ -139,4 +158,5 @@ final class Demo {
         exit(0)
     }
 }
+
 #endif

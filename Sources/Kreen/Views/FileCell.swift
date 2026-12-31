@@ -78,7 +78,7 @@ struct FileCell: View {
         }
     }
 
-    private var isVideo: Bool { file.url.pathExtension.lowercased() == "mp4" }
+    private var isVideo: Bool { SavedFile.videoTypes.contains(file.url.pathExtension.lowercased()) }
 
     /// Date and size on the left, delete button on the right.
     private var footer: some View {
@@ -86,7 +86,7 @@ struct FileCell: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(file.date.formatted(.dateTime.day().month().hour().minute().locale(Language.current.locale)))
                     .font(.caption.weight(.medium))
-                Text(ByteCountFormatter.string(fromByteCount: Int64(file.size), countStyle: .file))
+                Text(Int64(file.size).fileSize)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
