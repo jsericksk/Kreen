@@ -16,7 +16,8 @@ A macOS app to take screenshots, record the screen, mirror it and send files to 
 - Paired phones reconnect by themselves; if the adb server gets stuck, Kreen restarts it.
 - Wi-Fi pairing with a QR code or a pairing code.
 - Optional preview right after a screenshot or recording.
-- List of saved screenshots and videos; move them to the Trash one by one or in selection mode (⌘⌫).
+- Browse the phone's storage, with thumbnails and a list of all its videos, and download files or folders to the Mac.
+- List of saved images and videos; move them to the Trash one by one or in selection mode (⌘⌫).
 - English, Portuguese and Spanish.
 
 ## Requirements
@@ -40,7 +41,7 @@ Click the Wi-Fi button, then on the phone open Developer options → Wireless de
 
 ## Where files go
 
-Screenshots and videos are saved to `~/Pictures/Kreen`. The folder and the language can be changed in Settings (⌘,).
+Screenshots, recordings and downloads are saved to `~/Pictures/Kreen`. The folder and the language can be changed in Settings (⌘,).
 
 ## Demo GIF
 

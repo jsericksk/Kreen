@@ -6,10 +6,74 @@ struct ContentView: View {
     @Bindable var model: AppModel
     @State private var showingWiFi = false
     @State private var tab = Tab.controls
+    /// Kept here so the folder stays open when switching tabs.
+    @State private var phoneFolder = PhoneFolder.root
 
-    private enum Tab: CaseIterable { case controls, files }
+    enum Tab: CaseIterable {
+        case controls, browse, files
+
+        var title: String {
+            switch self {
+            case .controls: tr("Phone", "Celular", "Teléfono")
+            case .browse: tr("Browse", "Explorar", "Explorar")
+            case .files: tr("Saved files", "Arquivos salvos", "Guardados")
+            }
+        }
+
+        var icon: String {
+            switch self {
+            case .controls: "iphone.gen3"
+            case .browse: "folder"
+            case .files: "photo.on.rectangle"
+            }
+        }
+    }
 
     var body: some View {
+        running
+            .quickLookPreview($model.preview)
+            .sheet(isPresented: $showingWiFi) { WiFiSheet(model: model) }
+            .alert(tr("Something went wrong", "Algo deu errado", "Algo salió mal"), isPresented: .init(
+                get: { model.errorMessage != nil && !showingWiFi },
+                set: { if !$0 { model.errorMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(model.errorMessage ?? "")
+            }
+    }
+
+    // The body is split up because, as one expression, the compiler gives up on the demo build.
+    private var running: some View {
+        #if DEMO
+        window
+            .overlay { DemoCursor() }
+            .onChange(of: Demo.shared.tab) { _, value in tab = value }
+            .onChange(of: Demo.shared.wifi) { _, value in showingWiFi = value }
+            .onChange(of: Demo.shared.phoneFolder) { _, value in phoneFolder = value }
+            .task { await Demo.shared.run(model) }
+        #else
+        window.task { await model.watchDevices() }
+        #endif
+    }
+
+    private var window: some View {
+        screen
+            // Rebuilds every text when the language changes.
+            .id(model.language)
+            .padding(.horizontal, 18)
+            .padding(.bottom, 16)
+            .padding(.top, 4)
+            .frame(minWidth: 420, maxWidth: .infinity, minHeight: 488, maxHeight: .infinity)
+            .background(Backdrop())
+            .overlay(alignment: .bottom) {
+                Toast(message: $model.toast)
+                    .padding(.bottom, 44)
+            }
+            .tint(Theme.accent)
+    }
+
+    private var screen: some View {
         VStack(spacing: 14) {
             if model.adb == nil {
                 ContentUnavailableView(
@@ -25,41 +89,14 @@ struct ContentView: View {
                 switch tab {
                 case .controls:
                     PhoneView(model: model, showingWiFi: $showingWiFi)
+                case .browse:
+                    PhoneFilesView(model: model, folder: $phoneFolder)
                 case .files:
                     FilesView(model: model)
                 }
-                footer
+                // Left out when it has nothing to say, so it does not leave a gap at the bottom.
+                if hasFooter { footer }
             }
-        }
-        // Rebuilds every text when the language changes.
-        .id(model.language)
-        .padding(.horizontal, 18)
-        .padding(.bottom, 12)
-        .padding(.top, 4)
-        .frame(minWidth: 420, maxWidth: .infinity, minHeight: 488, maxHeight: .infinity)
-        .background(Backdrop())
-        .overlay(alignment: .bottom) {
-            Toast(message: $model.toast)
-                .padding(.bottom, 44)
-        }
-        .tint(Theme.accent)
-        #if DEMO
-        .overlay { DemoCursor() }
-        .onChange(of: Demo.shared.tab) { _, value in tab = value == 1 ? .files : .controls }
-        .onChange(of: Demo.shared.wifi) { _, value in showingWiFi = value }
-        .task { await Demo.shared.run(model) }
-        #else
-        .task { await model.watchDevices() }
-        #endif
-        .quickLookPreview($model.preview)
-        .sheet(isPresented: $showingWiFi) { WiFiSheet(model: model) }
-        .alert(tr("Something went wrong", "Algo deu errado", "Algo salió mal"), isPresented: .init(
-            get: { model.errorMessage != nil && !showingWiFi },
-            set: { if !$0 { model.errorMessage = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.errorMessage ?? "")
         }
     }
 
@@ -90,10 +127,8 @@ struct ContentView: View {
                 Button {
                     withAnimation(.snappy(duration: 0.2)) { tab = item }
                 } label: {
-                    Label(item == .controls
-                          ? tr("Phone", "Celular", "Teléfono")
-                          : tr("Saved files", "Arquivos salvos", "Archivos guardados"),
-                          systemImage: item == .controls ? "iphone.gen3" : "photo.on.rectangle")
+                    Label(item.title, systemImage: item.icon)
+                        .lineLimit(1)
                         .font(.callout.weight(.medium))
                         .foregroundStyle(tab == item ? .white : .secondary)
                         .frame(maxWidth: .infinity, minHeight: 28)
@@ -119,6 +154,10 @@ struct ContentView: View {
             text[range].font = .system(size: 14, weight: .semibold)
         }
         return text
+    }
+
+    private var hasFooter: Bool {
+        model.isBusy || !model.status.isEmpty || model.lastFile != nil
     }
 
     private var footer: some View {

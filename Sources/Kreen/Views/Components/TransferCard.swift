@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Takes the place of the drop area while files are being sent.
+/// Progress of the files going to or coming from the phone.
 struct TransferCard: View {
     let transfer: Transfer
     let onCancel: () -> Void
@@ -50,14 +50,17 @@ struct TransferCard: View {
     }
 
     private var title: String {
-        transfer.isInstalling
+        if transfer.isDownload {
+            return tr("Downloading to the Mac", "Baixando para o Mac", "Descargando al Mac")
+        }
+        return transfer.isInstalling
             ? tr("Installing…", "Instalando…", "Instalando…")
             : tr("Sending to the phone", "Enviando para o celular", "Enviando al teléfono")
     }
 
     private var detail: String {
-        let sent = transfer.sentBytes.formatted(.byteCount(style: .file))
-        let total = transfer.totalBytes.formatted(.byteCount(style: .file))
+        let sent = transfer.sentBytes.fileSize
+        let total = transfer.totalBytes.fileSize
         let amount = tr("\(sent) of \(total)", "\(sent) de \(total)", "\(sent) de \(total)")
         guard let seconds = transfer.secondsLeft else { return amount }
         let time = seconds < 60 ? "\(seconds) s" : "\(seconds / 60) min \(seconds % 60) s"
