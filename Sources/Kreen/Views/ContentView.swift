@@ -75,7 +75,10 @@ struct ContentView: View {
 
     private var screen: some View {
         VStack(spacing: 14) {
-            if model.adb == nil {
+            if model.showingSettings {
+                SettingsView(model: model)
+                if hasFooter { footer }
+            } else if model.adb == nil {
                 ContentUnavailableView(
                     tr("adb not found", "adb não encontrado", "adb no encontrado"),
                     systemImage: "exclamationmark.triangle",
@@ -115,7 +118,7 @@ struct ContentView: View {
             Button { showingWiFi = true } label: { Image(systemName: "wifi") }
                 .buttonStyle(IconButtonStyle())
                 .help(tr("Connect over Wi-Fi", "Conectar por Wi-Fi", "Conectar por Wi-Fi"))
-            SettingsLink { Image(systemName: "gearshape") }
+            Button { model.showingSettings = true } label: { Image(systemName: "gearshape") }
                 .buttonStyle(IconButtonStyle())
                 .help(tr("Settings", "Ajustes", "Ajustes"))
         }

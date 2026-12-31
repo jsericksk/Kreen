@@ -50,6 +50,7 @@ final class Demo {
         if let scene = env["KREEN_DEMO_SCENE"], !scene.isEmpty {
             switch scene {
             case "browse": await browseScene(model)
+            case "settings": await settingsScene(model)
             default: exit(1)
             }
             await wait(0.8)

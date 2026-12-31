@@ -5,6 +5,30 @@ struct SettingsView: View {
     @Bindable var model: AppModel
 
     var body: some View {
+        VStack(spacing: 14) {
+            header
+            ScrollView {
+                sections
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 10) {
+            Button { model.showingSettings = false } label: { Image(systemName: "chevron.left") }
+                .buttonStyle(IconButtonStyle())
+                .keyboardShortcut(.cancelAction)
+                .help(tr("Back", "Voltar", "Volver"))
+            Text(tr("Settings", "Ajustes", "Ajustes"))
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+            Spacer()
+        }
+        // As tall as the main header, so the content does not jump.
+        .frame(height: 42)
+    }
+
+    private var sections: some View {
         VStack(alignment: .leading, spacing: 18) {
             SettingsSection(title: tr("Language", "Idioma", "Idioma")) {
                 HStack(spacing: 4) {
@@ -53,12 +77,6 @@ struct SettingsView: View {
                 .padding(14)
             }
         }
-        .id(model.language)
-        .padding(20)
-        .frame(width: 440)
-        .fixedSize(horizontal: false, vertical: true)
-        .background(Backdrop())
-        .tint(Theme.accent)
     }
 
     private func languageButton(_ language: Language) -> some View {
@@ -101,6 +119,7 @@ struct SettingsView: View {
                 .help(tr("Use the default folder", "Usar a pasta padrão", "Usar la carpeta predeterminada"))
             }
             Button(tr("Choose…", "Escolher…", "Elegir…")) { chooseFolder() }
+                .buttonStyle(PillButtonStyle())
         }
         .padding(12)
     }

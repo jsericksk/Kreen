@@ -49,6 +49,9 @@ final class AppModel {
         didSet { UserDefaults.standard.set(showPreview, forKey: "showPreview") }
     }
 
+    /// Here, not in the view, because the ⌘, menu item opens the screen too.
+    var showingSettings = false
+
     /// Whether an APK sent to the phone is installed, instead of only copied like any file.
     var installAPKs = UserDefaults.standard.bool(forKey: "installAPKs") {
         didSet { UserDefaults.standard.set(installAPKs, forKey: "installAPKs") }

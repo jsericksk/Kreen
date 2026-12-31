@@ -11,9 +11,12 @@ struct KreenApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 440, height: 540)
         .windowResizability(.contentMinSize)
-
-        Settings {
-            SettingsView(model: delegate.model)
+        .commands {
+            // Takes the place of the Settings window: the screen is part of the main one.
+            CommandGroup(replacing: .appSettings) {
+                Button(tr("Settings…", "Ajustes…", "Ajustes…")) { delegate.model.showingSettings = true }
+                    .keyboardShortcut(",")
+            }
         }
     }
 }
