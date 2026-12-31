@@ -38,8 +38,10 @@ Show the user the title, the body and the video, and wait for a yes before commi
 
 ```bash
 git push -u origin <branch>
-gh pr create --base main --head <branch> --title "..." --body-file <file in the scratchpad>
+gh pr create --base main --head <branch> --assignee @me --title "..." --body-file <file in the scratchpad>
 ```
+
+Every PR is assigned to the user (`@me` is the account `gh` is signed in to).
 
 ## 5. Attach the video
 
